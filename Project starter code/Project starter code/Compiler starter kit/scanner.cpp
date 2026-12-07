@@ -1,12 +1,17 @@
 /* Parker Meyer
+ * CSC-4510 - Programming Languages and Compiler
  * scanner.cpp
  *
+ * Implements lexical analysis for the Lille compiler,
+ * including token recognition, literal validation,
+ * reserved words, pragmas, and lexical error reporting.
+ *
+ * Updated to reject empty strings and malformed numeric literals.
+ *
  * Written:            10 Oct 2026
- * Last modified:      22 Oct 2026
- *      Author: Parker Meyer
+ * Last modified:      7 Dec 2026
+ * Author: Parker Meyer
  */
-
-
 #include <iostream>
 #include <fstream>
 #include <filesystem>
@@ -420,9 +425,16 @@ while (!eoln_flag && !eof_flag)
         }
         else
         {
-            // A single quote ends the string.
-            current_symbol = new symbol(symbol::strng);
-            return;
+// A closing quotation mark ends the string.
+if (current_string_value.empty())
+{
+    error->flag(current_line_number, current_pos_on_line, 124);
+    current_symbol = new symbol(symbol::nul);
+    return;
+}
+
+current_symbol = new symbol(symbol::strng);
+return;
         }
     }
     else
@@ -622,7 +634,22 @@ if (next_char == 'E' || next_char == 'e')
     }
 }
 
+// Reject additional decimal points in a numeric literal.
+// Preserve valid range symbols such as 1..10.
+if (!eof_flag && next_char == '.' && following_char() != '.')
+{
+    error->flag(current_line_number, current_pos_on_line, 125);
 
+    // Consume the malformed remainder of the number.
+    while (!eof_flag &&
+           (isdigit(next_char) || next_char == '.'))
+    {
+        get_char();
+    }
+
+    current_symbol = new symbol(symbol::nul);
+    return;
+}
 try
 {
     // Convert the number into a value we can check.
@@ -716,19 +743,30 @@ void scanner::scan_special_symbol()
 		else
 			current_symbol = new symbol(symbol::asterisk_sym);
 		break;
-	case '.':	// RANGE symbol
-		if (following_char() == '.')
-		{
-			current_symbol = new symbol(symbol::range_sym);
-			get_char();
-		}
-		else
-		{
-			// illegal symbol
-			current_symbol = new symbol(symbol::nul);
-			error->flag(current_line_number, current_pos_on_line, 22);	// Expected a range token.
-		}
-		break;
+case '.': // RANGE symbol or malformed numeric literal
+    if (following_char() == '.')
+    {
+        current_symbol = new symbol(symbol::range_sym);
+        get_char();
+    }
+    else if (isdigit(following_char()))
+    {
+        // Lille requires a digit before the decimal point.
+        error->flag(current_line_number, current_pos_on_line, 125);
+        current_symbol = new symbol(symbol::nul);
+
+        while (isdigit(following_char()) ||
+               following_char() == '.')
+        {
+            get_char();
+        }
+    }
+    else
+    {
+        current_symbol = new symbol(symbol::nul);
+        error->flag(current_line_number, current_pos_on_line, 22);
+    }
+    break;
 	case '"':	// Start of a string
 		scan_string();
 		break;
@@ -799,22 +837,26 @@ void scanner::parse_pragma()
 	else
 		error->flag(current_line_number, current_pos_on_line, 20);	// pragmas have arguments so a left paren is expected.
 
-	if (pragma_name == "ERROR_LIMIT")
-	{
-		if (current_symbol->get_sym() == symbol::integer)
-        {
-			// INSERT CODE HERE
-        }
-		else
-			error->flag(current_line_number, current_pos_on_line, 71);	// pragma ERROR_LIMIT requires a numeric argument.
-	}
+	
+if (pragma_name == "ERROR_LIMIT")
+{
+    if (current_symbol->get_sym() == symbol::integer)
+    {
+        error->set_error_limit(current_integer_value);
+    }
+    else
+    {
+        error->flag(current_line_number, current_pos_on_line, 71);
+    }
+}
+
 	else if (pragma_name == "TRACE")
 	{
 		if (current_symbol->get_sym() == symbol::identifier)
 			// Turn on tracing flag in the symbol table for this identifier.
 			// Do not generate an error if the identifier is not present!
 		{
-            // INSERT CODE HERE
+            id_tab->set_identifier_trace(current_identifier_name, true);
 		}
 		else
 			error->flag(current_line_number, current_pos_on_line, 72);	// pragma TRACE requires a variable name.
@@ -825,21 +867,29 @@ void scanner::parse_pragma()
             // Turn off tracing flag in the symbol table for this identifier.
             // Do not generate an error if the identifier is not present!
         {
-            // INSERT CODE HERE
+            id_tab->set_identifier_trace(current_identifier_name, false);
         }
 		else
 			error->flag(current_line_number, current_pos_on_line, 72);	// pragma UNTRACE requires a variable name.
 	}
-	else if (pragma_name == "DEBUG")
-	{
-		if (current_symbol->get_sym() == symbol::identifier)
-		{
-			// INSERT CODE HERE
-            // pragma DEBUG requires either ON or OFF as the argument.
-		}
-		else
-			error->flag(current_line_number, current_pos_on_line, 72);	// pragma TRACE requires a variable name.
-	}
+
+else if (pragma_name == "DEBUG")
+{
+    if (current_symbol->get_sym() == symbol::identifier)
+    {
+        if (current_identifier_name == "ON")
+            debugging = true;
+        else if (current_identifier_name == "OFF")
+            debugging = false;
+        else
+            error->flag(current_line_number, current_pos_on_line, 73);
+    }
+    else
+    {
+        error->flag(current_line_number, current_pos_on_line, 73);
+    }
+}
+
 	else
 	{
 		// Already generated an error message about an illegal pragma name
