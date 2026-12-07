@@ -204,27 +204,63 @@ void parser::program() {
 }
 
 // <block> ::= { <declaration> }* begin <statement_list> end [ <ident> ]
+// Parse a block with Scheme 2 declaration recovery.
 void parser::block() {
 
-    // FIRST(declaration) contains identifiers, PROCEDURE, and FUNCTION.
-    // BEGIN marks the end of the optional declaration section.
-    while (scan->have(symbol::identifier) ||
+    // FIRST(declaration)
+    const std::initializer_list<symbol::symbol_type> first = {
+        symbol::identifier,
+        symbol::procedure_sym,
+        symbol::function_sym
+    };
 
+    // FOLLOW of the declaration section.
+    const std::initializer_list<symbol::symbol_type> follow = {
+        symbol::begin_sym,
+        symbol::end_sym,
+        symbol::end_of_program
+    };
 
-           scan->have(symbol::procedure_sym) ||
-           scan->have(symbol::function_sym)) {
-        declaration();
+    while (!at_eof() && !in_set(follow)) {
+
+        if (!test_and_skip(first, follow, 106))
+            break;
+
+        // Routine declarations require additional scope protection.
+        // Recover locally from ordinary variable declarations.
+        if (scan->have(symbol::identifier)) {
+            try {
+                declaration();
+            }
+            catch (const syntax_failed&) {
+
+                declaration_names.clear();
+
+                while (!at_eof() &&
+                       !in_set(first) &&
+                       !in_set(follow) &&
+                       !scan->have(symbol::semicolon_sym))
+                {
+                    scan->get_token();
+                }
+
+                if (scan->have(symbol::semicolon_sym))
+                    scan->get_token();
+            }
+        }
+        else {
+            declaration();
+        }
     }
 
     expect(symbol::begin_sym);
     statement_list();
     expect(symbol::end_sym);
 
-    // A block can optionally end with an identifier.
+    // Preserve optional block identifiers.
     if (scan->have(symbol::identifier))
         expect(symbol::identifier);
 }
-
 // Handles variable, procedure, and function declarations.
 void parser::declaration() {
 
