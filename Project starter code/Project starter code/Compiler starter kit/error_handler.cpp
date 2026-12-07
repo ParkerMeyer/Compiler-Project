@@ -210,7 +210,7 @@ void error_handler::initialize_error_messages()
 	error_message[123] = "Functions can only have value parameters.";
 	error_message[124] = "Empty string literals are not permitted.";
 	error_message[125] = "Malformed numeric literal.";
-
+	error_message[126] = "Only constant declarations may contain initializers.";
 }
 
 
