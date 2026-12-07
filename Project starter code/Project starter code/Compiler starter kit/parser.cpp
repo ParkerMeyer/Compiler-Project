@@ -1059,6 +1059,38 @@ lille_type parser::factor() {
  * This is the foundation of expression type checking.
  */
 lille_type parser::primary() {
+        // FIRST(primary): valid starting tokens for a primary expression.
+    const std::initializer_list<symbol::symbol_type> first = {
+        symbol::identifier,
+        symbol::integer,
+        symbol::real_num,
+        symbol::strng,
+        symbol::true_sym,
+        symbol::false_sym,
+        symbol::left_paren_sym,
+        symbol::not_sym,
+        symbol::odd_sym
+    };
+
+    // FOLLOW and synchronization tokens for expressions.
+    const std::initializer_list<symbol::symbol_type> follow = {
+        symbol::semicolon_sym,
+        symbol::right_paren_sym,
+        symbol::comma_sym,
+        symbol::then_sym,
+        symbol::loop_sym,
+        symbol::range_sym,
+        symbol::end_sym,
+        symbol::else_sym,
+        symbol::elsif_sym,
+        symbol::end_of_program
+    };
+
+    // Resume at FIRST or abandon the incomplete expression
+    // without consuming the synchronization token.
+    if (!test_and_skip(first, follow, 92)) {
+        throw syntax_failed{};
+    }
 
     if (scan->have(symbol::not_sym)) {
         token operator_token = *scan->this_token();
@@ -1236,7 +1268,7 @@ lille_type parser::primary() {
     }
     else {
         errors->flag(scan->this_token(), 92);
-        throw parse_failed{};
+        throw syntax_failed{};
     }
 }
 
