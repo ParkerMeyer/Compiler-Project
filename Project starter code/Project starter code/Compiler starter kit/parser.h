@@ -14,6 +14,7 @@
 #include "error_handler.h"
 #include "id_table.h"
 #include <vector>
+#include <initializer_list>
 
 class parser {
 private:
@@ -28,6 +29,16 @@ std::vector<lille_type> routine_return_types;
 std::vector<bool> routine_has_return;
 
     void expect(symbol::symbol_type expected);
+    // Scheme 2 error recovery helpers.
+bool in_set(std::initializer_list<symbol::symbol_type> tokens);
+
+bool test_and_skip(
+    std::initializer_list<symbol::symbol_type> first,
+    std::initializer_list<symbol::symbol_type> follow,
+    int error_code
+);
+
+bool at_eof();
     void program();
     void block();
     void declaration();
