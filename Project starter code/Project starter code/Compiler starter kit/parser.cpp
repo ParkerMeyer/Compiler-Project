@@ -1639,12 +1639,21 @@ void parser::if_statement() {
 }
 
 // LOOP <statement_list> END LOOP
+// Parse a LOOP and restore loop depth even if recovery is needed.
 void parser::loop_statement() {
     expect(symbol::loop_sym);
     ++active_loop_depth;
-    statement_list();
-    expect(symbol::end_sym);
-    expect(symbol::loop_sym);
+
+    try {
+        statement_list();
+        expect(symbol::end_sym);
+        expect(symbol::loop_sym);
+    }
+    catch (const syntax_failed&) {
+        --active_loop_depth;
+        throw;
+    }
+
     --active_loop_depth;
 }
 
@@ -1661,45 +1670,47 @@ void parser::while_statement() {
     loop_statement();
 }
 
-/*
- * Parse a FOR loop and register its loop identifier.
- * Each FOR loop has its own scope.
- */
+// Parse a FOR loop while protecting its symbol-table scope.
 void parser::for_statement() {
     expect(symbol::for_sym);
 
-    // Remember the loop identifier before consuming it.
     token loop_token = *scan->this_token();
     expect(symbol::identifier);
 
-    // Create a new scope for this FOR loop.
     id_tab->enter_scope();
 
-    // Insert the loop identifier as an INTEGER.
-    bool inserted = id_tab->insert_identifier(
-        loop_token.get_identifier_value(),
-        lille_type(lille_type::type_integer),
-        lille_kind(lille_kind::for_ident),
-        loop_token.get_line_number(),
-        loop_token.get_pos_on_line()
-    );
+    try {
+        // Register the loop identifier as an INTEGER.
+        bool inserted = id_tab->insert_identifier(
+            loop_token.get_identifier_value(),
+            lille_type(lille_type::type_integer),
+            lille_kind(lille_kind::for_ident),
+            loop_token.get_line_number(),
+            loop_token.get_pos_on_line()
+        );
 
-    // Reject duplicate declarations in this scope.
-    if (!inserted) {
-        errors->flag(&loop_token, 82);
-        throw parse_failed{};
+        if (!inserted) {
+            errors->flag(&loop_token, 82);
+            throw parse_failed{};
+        }
+
+        expect(symbol::in_sym);
+
+        // REVERSE is optional.
+        if (scan->have(symbol::reverse_sym))
+            expect(symbol::reverse_sym);
+
+        range();
+        loop_statement();
+    }
+    catch (const syntax_failed&) {
+        // Remove the interrupted FOR scope before propagating
+        // the syntax error to statement recovery.
+        id_tab->exit_scope();
+        throw;
     }
 
-    expect(symbol::in_sym);
-
-    // REVERSE is optional.
-    if (scan->have(symbol::reverse_sym))
-        expect(symbol::reverse_sym);
-
-    range();
-    loop_statement();
-
-    // Print the active symbol tables before exiting.
+    // Print and remove the completed FOR scope.
     id_tab->exit_scope();
 }
 
