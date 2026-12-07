@@ -194,7 +194,7 @@ void parser::program() {
     );
 
 
-    block();
+    block(program_name);
 
 
     // Print the symbol table and exit the program's scope.
@@ -205,7 +205,7 @@ void parser::program() {
 
 // <block> ::= { <declaration> }* begin <statement_list> end [ <ident> ]
 // Parse a block with Scheme 2 declaration recovery.
-void parser::block() {
+void parser::block(const std::string& block_name) {
 
     // FIRST(declaration)
     const std::initializer_list<symbol::symbol_type> first = {
@@ -257,9 +257,15 @@ void parser::block() {
     statement_list();
     expect(symbol::end_sym);
 
-    // Preserve optional block identifiers.
-    if (scan->have(symbol::identifier))
-        expect(symbol::identifier);
+// Verify that the closing identifier matches the opening name.
+if (scan->have(symbol::identifier)) {
+    if (scan->this_token()->get_identifier_value() != block_name) {
+        errors->flag(scan->this_token(), 107);
+        throw parse_failed{};
+    }
+
+    expect(symbol::identifier);
+}
 }
 // Handles variable, procedure, and function declarations.
 void parser::declaration() {
@@ -319,9 +325,16 @@ void parser::declaration() {
             throw parse_failed{};
         }
 
-        if (scan->have(symbol::becomes_sym)) {
-            expect(symbol::becomes_sym);
-            token initializer_token = *scan->this_token();
+if (scan->have(symbol::becomes_sym)) {
+
+    // Only constant declarations may contain initializers.
+    if (!is_constant) {
+        errors->flag(scan->this_token(), 126);
+        throw parse_failed{};
+    }
+
+    expect(symbol::becomes_sym);
+    token initializer_token = *scan->this_token();
             lille_type initializer_type(lille_type::type_unknown);
 
             if (scan->have(symbol::integer)) {
@@ -449,7 +462,7 @@ void parser::declaration() {
         routine_has_return.push_back(false);
 
         // Procedures and functions contain their own blocks.
-        block();
+        block(routine_token.get_identifier_value());
 
         // Functions must have at least one type-correct RETURN.
         if (is_function && !routine_has_return.back()) {
