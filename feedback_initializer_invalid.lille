@@ -1,0 +1,5 @@
+program P is
+    N : integer := 5;
+begin
+    null;
+end P;

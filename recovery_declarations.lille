@@ -1,0 +1,9 @@
+program P is
+    A : integer
+    B : integer;
+    C : integer
+    D : integer;
+begin
+    B := 10;
+    D := 20;
+end P;

@@ -1,0 +1,8 @@
+program P is
+    R : real;
+begin
+    R := 5 + 2.5;
+    R := 2.5 - 5;
+    R := 5 * 2.5;
+    R := 5 / 2.5;
+end P;

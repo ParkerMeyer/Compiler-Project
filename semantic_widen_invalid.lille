@@ -1,0 +1,1 @@
+program P is R : real; I : integer; begin R := 2.5; I := R; end P;

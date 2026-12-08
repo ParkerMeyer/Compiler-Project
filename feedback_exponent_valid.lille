@@ -1,0 +1,7 @@
+program P is
+    N : integer;
+    R : real;
+begin
+    N := 5 ** 2;
+    R := 2.5 ** 3;
+end P;

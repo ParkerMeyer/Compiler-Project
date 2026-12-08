@@ -1,0 +1,9 @@
+program P is
+    N : integer;
+    R : real;
+begin
+    read N;
+    read R;
+    write N, R, "Hello";
+    writeln;
+end P;

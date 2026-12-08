@@ -1,0 +1,5 @@
+program P is
+    S : string;
+begin
+    read S;
+end P;

@@ -1,0 +1,1 @@
+program P is begin while 5 loop null; end loop; end P;

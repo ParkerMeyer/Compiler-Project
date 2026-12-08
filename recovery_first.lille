@@ -1,0 +1,6 @@
+program P is
+    N : integer;
+begin
+    N := * 5;
+    N := 10;
+end P;

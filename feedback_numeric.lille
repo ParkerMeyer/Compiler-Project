@@ -1,0 +1,7 @@
+program P is
+    N : real;
+begin
+    N := 12.34.56;
+    N := 1e+02.3;
+    N := .9;
+end P;

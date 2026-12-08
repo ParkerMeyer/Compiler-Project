@@ -1,0 +1,1 @@
+pragma DEBUG(ON); program P is begin null; end P;

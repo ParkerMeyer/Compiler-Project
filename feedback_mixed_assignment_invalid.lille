@@ -1,0 +1,5 @@
+program P is
+    N : integer;
+begin
+    N := 5 + 2.5;
+end P;

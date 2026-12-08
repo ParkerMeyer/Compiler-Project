@@ -1,0 +1,1 @@
+program P is function F(X : value integer) return integer is begin return "hello"; end F; begin write(F(2)); end P;

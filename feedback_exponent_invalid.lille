@@ -1,0 +1,5 @@
+program P is
+    R : real;
+begin
+    R := 5 ** 2.5;
+end P;

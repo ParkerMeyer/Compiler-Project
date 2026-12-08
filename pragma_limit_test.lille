@@ -1,0 +1,1 @@
+pragma ERROR_LIMIT(1); program P is begin null; end P;

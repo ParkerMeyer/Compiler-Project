@@ -1,0 +1,5 @@
+program P is
+    N : constant integer := 5;
+begin
+    writeln N;
+end P;

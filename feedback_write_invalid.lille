@@ -1,0 +1,4 @@
+program P is
+begin
+    writeln true;
+end P;

@@ -1,0 +1,1 @@
+program P is pragma TRACE(MISSING); begin null; end P;

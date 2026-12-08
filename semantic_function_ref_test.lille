@@ -1,0 +1,1 @@
+program P is Y : integer; function F(X : ref integer) return integer is begin return X; end F; begin Y := 2; write(F(5)); end P;

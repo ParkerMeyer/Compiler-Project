@@ -1,0 +1,10 @@
+program P is
+    N : real;
+begin
+    N := 12.34;
+    writeln "Hello";
+
+    for I in 1..10 loop
+        null;
+    end loop;
+end P;

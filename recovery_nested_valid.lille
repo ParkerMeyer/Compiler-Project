@@ -1,0 +1,14 @@
+program P is
+    N : integer;
+
+    procedure F is
+        X : integer;
+    begin
+        X := 10;
+        N := X;
+    end F;
+
+begin
+    N := 5;
+    F;
+end P;

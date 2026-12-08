@@ -1,0 +1,1 @@
+program P is begin loop exit when 5; end loop; end P;
