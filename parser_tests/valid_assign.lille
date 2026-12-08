@@ -1,0 +1,1 @@
+program P is N : integer; begin N := 5; N := N + 2; end P;

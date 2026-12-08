@@ -1,0 +1,1 @@
+program P is begin if true then null; elsif false then null; else null; end if; end;

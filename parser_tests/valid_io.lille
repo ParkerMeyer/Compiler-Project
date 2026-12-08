@@ -1,0 +1,1 @@
+program P is begin read A,B; read (A,B); write(1,2); writeln; writeln(); writeln "x"; end;

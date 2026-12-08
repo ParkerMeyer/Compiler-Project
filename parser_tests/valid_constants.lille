@@ -1,0 +1,1 @@
+program P is A : constant integer := 10; B : constant boolean := false; begin null; end;

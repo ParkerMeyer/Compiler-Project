@@ -1,0 +1,1 @@
+program P is procedure Q(A,B : value integer; C : ref real) is begin null; end Q; begin Q(1,2,3); end P;

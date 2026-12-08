@@ -1,0 +1,1 @@
+program P is begin for I in 1 loop null; end loop; end;

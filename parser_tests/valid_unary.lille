@@ -1,0 +1,1 @@
+program P is begin write(-3); write(+1); if not true then null; end if; end P;

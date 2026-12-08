@@ -1,0 +1,1 @@
+program P is procedure F is begin null; end F; begin F; end P;

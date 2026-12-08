@@ -1,0 +1,1 @@
+program P is begin write(2**3 + 7 * (4-1) / 9); end;

@@ -1,0 +1,1 @@
+program P is A, B : integer; X : real; Y : string; Z : boolean; begin null; end;
