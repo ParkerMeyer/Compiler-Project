@@ -889,13 +889,15 @@ lille_type parser::expression2() {
                 throw parse_failed{};
             }
 
-            // Require matching numeric types.
-            if (!result_type.is_type(right_type)) {
-                errors->flag(&operator_token, 114);
-                throw parse_failed{};
-            }
+// Mixed INTEGER and REAL arithmetic produces a REAL.
+if (result_type.is_type(lille_type::type_real) ||
+    right_type.is_type(lille_type::type_real)) {
 
-            // The result keeps its numeric type.
+    result_type = lille_type(lille_type::type_real);
+}
+else {
+    result_type = lille_type(lille_type::type_integer);
+}
         }
     }
 
@@ -970,11 +972,15 @@ lille_type parser::term() {
                 throw parse_failed{};
             }
 
-            // Initial rule: require matching numeric types.
-            if (!result_type.is_type(right_type)) {
-                errors->flag(&operator_token, 114);
-                throw parse_failed{};
-            }
+// Promote mixed numeric operands to REAL.
+if (result_type.is_type(lille_type::type_real) ||
+    right_type.is_type(lille_type::type_real)) {
+
+    result_type = lille_type(lille_type::type_real);
+}
+else {
+    result_type = lille_type(lille_type::type_integer);
+}
         }
     }
 
@@ -1035,30 +1041,39 @@ lille_type parser::factor() {
 
         lille_type exponent_type = primary();
 
-        // Both operands must be numeric when known.
-        bool left_numeric =
-            result_type.is_type(lille_type::type_integer) ||
-            result_type.is_type(lille_type::type_real);
 
-        bool right_numeric =
-            exponent_type.is_type(lille_type::type_integer) ||
-            exponent_type.is_type(lille_type::type_real);
+// The base must be INTEGER or REAL.
+bool left_numeric =
+    result_type.is_type(lille_type::type_integer) ||
+    result_type.is_type(lille_type::type_real);
 
-        if ((!left_numeric &&
-             !result_type.is_type(lille_type::type_unknown)) ||
-            (!right_numeric &&
-             !exponent_type.is_type(lille_type::type_unknown))) {
+// The exponent must be INTEGER.
+bool integer_exponent =
+    exponent_type.is_type(lille_type::type_integer);
 
-            errors->flag(&operator_token, 118);
-            throw parse_failed{};
-        }
+if (!left_numeric &&
+    !result_type.is_type(lille_type::type_unknown)) {
 
-        // Preserve the type when both numeric types match.
-        if (left_numeric && right_numeric &&
-            result_type.is_type(exponent_type)) {
-            return result_type;
-        }
+    errors->flag(&operator_token, 118);
+    throw parse_failed{};
+}
 
+if (!integer_exponent &&
+    !exponent_type.is_type(lille_type::type_unknown)) {
+
+    errors->flag(&operator_token, 127);
+    throw parse_failed{};
+}
+
+// Avoid inferring a type when an operand is unknown.
+if (result_type.is_type(lille_type::type_unknown) ||
+    exponent_type.is_type(lille_type::type_unknown)) {
+
+    return lille_type(lille_type::type_unknown);
+}
+
+// Exponentiation preserves the base's numeric type.
+return result_type;
         // Mixed or unknown types need further semantic rules.
         return lille_type(lille_type::type_unknown);
     }
